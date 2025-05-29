@@ -1,6 +1,6 @@
 module comparator #(parameter N = 8) (
-    input  wire [N-1:0] a,
-    input  wire [N-1:0] b,
+    input  wire signed [N-1:0] a,
+    input  wire signed [N-1:0] b,
     output wire eq,
     output wire gt,
     output wire lt
