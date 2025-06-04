@@ -1,5 +1,6 @@
 `include "../src/RegistersFile.v"
 `include "../src/mux2x1.v"
+`include "../src/mux4x1.v"
 `include "../src/ALU_Comparator.v"
 `include "../src/Forward.v"
 `include "../src/ImmExtender.v"
@@ -9,7 +10,7 @@ module DecodeStage(
     input wire clk,
     input wire [31:0] instruction,
     input wire [31:0] NextPC_in,
-    input wire 2ndCycle,
+    input wire SecondCycle,
     input wire RegSrc,
     input wire MemWrite_in,
     input wire MemRead_in,
@@ -31,7 +32,7 @@ module DecodeStage(
     input wire [1:0] ALUSrc,
     input wire WB_WE,
     input wire [1:0] ALUop_in,
-    input wire [1;0] RaNeeded,
+    input wire [1:0] RaNeeded,
     input wire [1:0] RbNeeded,
     input wire [1:0] WB_data_in,
     output wire [31:0] NextPC_out,
@@ -53,32 +54,32 @@ module DecodeStage(
 );
     wire [5:0] OP;
     wire [3:0] Rdes, Rs, Rt;
-    wire [15:0] Immediate;
+    wire [13:0] Immediate;
 
-    assign OP = instruction[26:31];
-    assign Rdes = instruction[22:25];
-    assign Rs = instruction[18:21];
-    assign Rt = instruction[14:17];
-    assign Immediate = instruction[0:15];
+    assign OP = instruction[31:26];
+    assign Rdes = instruction[25:22];
+    assign Rs = instruction[21:18];
+    assign Rt = instruction[17:14];
+    assign Immediate = instruction[13:0];
 
     wire [3:0] Rd_out, RdPlus1, Rb, Ra;
 
 
     assign Ra = Rs;
-    assign RdPlus1 = Rdes + 4b'0001;
+    assign RdPlus1 = Rdes + 4'b0001;
 
 
-    mux2x1 #(4) mux_Rd (.a(Rdes), .b(RdPlus1), .sel(2ndCycle), .y(Rd_out));
+    mux2x1 #(4) mux_Rd (.a(Rdes), .b(RdPlus1), .sel(SecondCycle), .y(Rd_out));
     mux2x1 #(4) mux_Rb (.a(Rt), .b(Rd_out), .sel(RegSrc), .y(Rb));
 
     wire [31:0] Ext_wire, Ext_wire2 ,Ext_Imm;
     assign Ext_wire2 = Ext_wire + 32'b00000001;
     ImmExtender imm_ext (.Imm(Immediate), .extension_op(ExtOp), .ImmExt(Ext_wire));
-    mux2x1 #(32) mux_ext (.a(Ext_wire), .b(Ext_wire2), .sel(2ndCycle), .y(Ext_Imm));
+    mux2x1 #(32) mux_ext (.a(Ext_wire), .b(Ext_wire2), .sel(SecondCycle), .y(Ext_Imm));
 
     wire [31:0] reg_BusA, reg_BusB;
 
-    RegisterFile reg_file (
+    RegistersFile reg_file (
         .RA(Ra),
         .RB(Rb),
         .RW(RW),
@@ -97,7 +98,7 @@ module DecodeStage(
         .Rd_MEM(Rd_MEM),
         .Rd_WB(Rd_WB),
         .EX_WE(EX_WE),
-        .MemRead_EX(MemRead_EX),
+        .MEMRead_EX(MemRead_EX),
         .MEM_WE(MEM_WE),
         .WB_WE(WB_WE),
         .Forward(sel1)
@@ -109,7 +110,7 @@ module DecodeStage(
         .Rd_MEM(Rd_MEM),
         .Rd_WB(Rd_WB),
         .EX_WE(EX_WE),
-        .MemRead_EX(MemRead_EX),
+        .MEMRead_EX(MemRead_EX),
         .MEM_WE(MEM_WE),
         .WB_WE(WB_WE),
         .Forward(sel2)
@@ -127,10 +128,10 @@ module DecodeStage(
 
     wire [1:0] muxA_sel, muxB_sel;
 
-    and (muxA_sel, RaNeeded, sel1);
-    and (muxB_sel, RbNeeded, sel2);
+    assign muxA_sel = RaNeeded & sel1;
+    assign muxB_sel = RbNeeded & sel2;
 
-    wire [31:0] reg_ALIU_A, reg_ALU_B;
+    wire [31:0] reg_ALU_A, reg_ALU_B;
     mux4x1 #(32) muxA (
         .a(reg_BusA),
         .b(ALU_out),
@@ -160,7 +161,7 @@ module DecodeStage(
 
     wire first_cycle, not_first_cycle;
     comparator #(32) comp (.a(PC), .b(32'b00000000), .eq(first_cycle), .gt(), .lt());
-    not not_first_cycle (.a(first_cycle), .y(not_first_cycle));
+    not (first_cycle, not_first_cycle);
 
 
 
