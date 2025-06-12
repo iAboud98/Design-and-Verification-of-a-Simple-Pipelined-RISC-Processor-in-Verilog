@@ -1,13 +1,17 @@
-`include "../src/comparator.v"
-
 module ALU_Comparator (
-    input wire [31:0] ALU_A,
-    input wire [31:0] ALU_B,
-    output wire eq,
-    output wire gt,
-    output wire lt
+    input signed [31:0] ALU_A,
+    input signed [31:0] ALU_B,
+    output reg eq,
+    output reg gt,
+    output reg lt
 );
-    
-    comparator #(32) comp (.a(ALU_A), .b(ALU_B), .eq(eq), .gt(gt), .lt(lt));
 
+	always @(*) begin
+		eq = 0;
+		lt = 0;
+		gt = 0;
+		if (ALU_A == ALU_B)  eq <= 1;
+	    else if (ALU_A > ALU_B)  gt <= 1;
+	    else  lt <= 1;
+	end
 endmodule

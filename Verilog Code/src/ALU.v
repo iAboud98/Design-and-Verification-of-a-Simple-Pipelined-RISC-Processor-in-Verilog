@@ -8,23 +8,22 @@ module ALU(
 );
 
     always @(*) begin
-        // Default outputs to 0 at the start of each evaluation
         OUT = 0;
         Z = 0;
         LT = 0;
         GT = 0;
 
         case (ALUop)
-        2'b00: OUT = A | B;      // OR
-        2'b01: OUT = A + B;      // ADD
-        2'b10: OUT = A - B;      // SUB
-        2'b11: begin             // CMP (comparison)
+        2'b00: OUT = A | B;      
+        2'b01: OUT = A + B;      
+        2'b10: OUT = A - B;      
+        2'b11: begin             
             if (A == B)
             OUT = 0;
             else if (A > B)
             OUT = 1;
             else
-            OUT = -1;           // 0xFFFFFFFF (signed -1)
+            OUT = -1;
         end
         endcase
 

@@ -1,18 +1,28 @@
-`include "../src/Register.v"
-
 module IF_ID(
-    input wire clk,
-    input wire Delay,
-    input wire [31:0] instruction_in,
-    input wire [31:0] NextPC_in,
-    output wire [31:0] NextPC_out,
-    output wire [31:0] instruction_out
+    input  clk,
+    input reset,
+    input  Delay,
+    input  [31:0] instruction_in,
+    // input  [31:0] NextPC_in,
+    
+    output  reg [31:0] instruction_out
+    // output  reg [31:0] NextPC_out
 );
 
-    wire Not_Delay;
-    assign Not_Delay = ~Delay;
+    always @(*) begin
+        if (reset) begin
+            instruction_out = 32'd0;
+            // NextPC_out = 32'd0;
+        end
+    end
 
-    Register #(32) instruction_reg (.clk(clk), .en(Not_Delay), .d(instruction_in), .q(instruction_out));
-    Register #(32) NextPC_reg (.clk(clk), .en(Not_Delay), .d(NextPC_in), .q(NextPC_out));
+    always @(posedge clk) begin
+        if (!Delay) begin
+            instruction_out <= instruction_in;
+            // NextPC_out <= NextPC_in;
+        end
+
+    end
+
 
 endmodule

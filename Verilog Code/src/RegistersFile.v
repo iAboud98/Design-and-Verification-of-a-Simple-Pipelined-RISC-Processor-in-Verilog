@@ -1,34 +1,30 @@
-`include "../src/Decoder.v"
-`include "../src/Register.v"
-
-// NOTE : if registers have not been written to, they will output X (Don't Care) values.
-
 module RegistersFile(
-    input  wire [3:0] RA,
-    input  wire [3:0] RB,
-    input  wire [3:0] RW,
-    input  wire RegWrite,
-    input  wire clk,
-    input  wire [31:0] BusW,
-    output wire [31:0] BusA,
-    output wire [31:0] BusB
+    input [3:0] RA,
+    input [3:0] RB,
+    input [3:0] RW,
+    input RegWrite,
+    input clk,
+    input [31:0] BusW,
+
+    output      [31:0] BusA,
+    output      [31:0] BusB
 );
 
-    wire [15:0] WW;
-    wire [31:0] Reg_out[15:0];
-    wire [15:0] Reg_enable;
+	reg [31:0] registers [14:0];
 
-    Decoder #(4, 16) D3 (.in(RW), .out(WW));
+	integer j;
+    initial begin
+    for (j = 0; j < 15; j = j + 1)
+        registers[j] = 32'h00000000;
+    end
 
-    genvar i;
-    generate
-        for (i = 0; i < 16; i = i + 1) begin : reg_block
-            assign Reg_enable[i] = RegWrite & WW[i];
-            Register #(32) R (.clk(clk), .en(Reg_enable[i]), .d(BusW), .q(Reg_out[i]));
+    always @(posedge clk) begin
+        if (RegWrite && RW < 14) begin
+            registers[RW] <= BusW;
         end
-    endgenerate
-
-    assign BusA = Reg_out[RA]; //-> We don't have to implement a decoder ( RA is the address of the register )
-    assign BusB = Reg_out[RB]; //-> We don't have to implement a decoder ( RB is the address of the register )
+    end
+	
+    assign BusA = registers[RA];
+    assign BusB = registers[RB];
 
 endmodule

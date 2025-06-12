@@ -24,7 +24,7 @@ module tb_Forward;
         $monitor("%4t | %2h    %2h    %2h    %2h  |  %b     %b         %b     %b   | %b", 
                  $time, Ra, Rd_EX, Rd_MEM, Rd_WB, EX_WE, MEMRead_EX, MEM_WE, WB_WE, Forward);
 
-        Ra = 4'hA; Rd_EX = 4'hA; Rd_MEM = 4'hA; Rd_WB = 4'hA; EX_WE = 1; MEMRead_EX = 0; MEM_WE = 1; WB_WE = 1;
+        Ra = 4'h0; Rd_EX = 4'h0; Rd_MEM = 4'h0; Rd_WB = 4'h0; EX_WE = 0; MEMRead_EX = 0; MEM_WE = 0; WB_WE = 0;
         #10;
 
         Ra = 4'hB; Rd_EX = 4'h0; Rd_MEM = 4'h0; Rd_WB = 4'hB; EX_WE = 0; MEMRead_EX = 0; MEM_WE = 0; WB_WE = 1;

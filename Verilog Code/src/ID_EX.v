@@ -1,49 +1,56 @@
-`include "../src/Register.v"
-
 module ID_EX(
-    input wire clk,
-    input wire Stall,
-    input wire [31:0] ReturnAddress_in,
-    input wire [3:0] Rd_in,
-    input wire [1:0] WB_data_in,
-    input wire RegWrite_in,
-    input wire MemWrite_in,
-    input wire MemRead_in,
-    input wire [31:0] BusB_in,
-    input wire [1:0] ALUop_in,
-    input wire [31:0] ALU_A_in,
-    input wire [31:0] ALU_B_in,
-    output wire [31:0] ALU_B_out,
-    output wire [31:0] ALU_A_out,
-    output wire [1:0] ALUop_out,
-    output wire [31:0] BusB_out,
-    output wire MemRead_out,
-    output wire MemWrite_out,
-    output wire RegWrite_out,
-    output wire [1:0] WB_data_out,
-    output wire [3:0] Rd_out,
-    output wire [31:0] ReturnAddress_out,
-    output wire Stall_out
-);
+    input  clk,
+    input reset,
+    input  Stall,
+    input  [31:0] ReturnAddress_in,
+    input  [3:0] Rd_in,
+    input  [1:0] WB_data_in,
+    input  RegWrite_in,
+    input  MemWrite_in,
+    input  MemRead_in,
+    input  [31:0] BusB_in,
+    input  [1:0] ALUop_in,
+    input  [31:0] ALU_A_in,
+    input  [31:0] ALU_B_in,
 
-    wire Not_Stall;
-    wire [2:0] Reg_in;
-    assign Not_Stall = ~Stall;
+    output reg [31:0] ALU_B_out,
+    output reg [31:0] ALU_A_out,
+    output reg [1:0] ALUop_out,
+    output reg [31:0] BusB_out,
+    output reg MemRead_out,
+    output reg MemWrite_out,
+    output reg RegWrite_out,
+    output reg [1:0] WB_data_out,
+    output reg [3:0] Rd_out,
+    output reg [31:0] ReturnAddress_out,
+    output reg Stall_out
+);  
 
-    and (Reg_in[0], Not_Stall, RegWrite_in);
-    and (Reg_in[1], Not_Stall, MemWrite_in);
-    and (Reg_in[2], Not_Stall, MemRead_in);
+    always @(*) begin
+        if (reset) begin
+            Stall_out = 1'd0;
+            Rd_out = 4'd0;
+            MemRead_out = 4'd0;
+        end
+    end
 
-    Register #(1) Stall_reg (.clk(clk), .en(1'b1), .d(Stall), .q(Stall_out));
-    Register #(32) ReturnAddress_reg (.clk(clk), .en(1'b1), .d(ReturnAddress_in), .q(ReturnAddress_out));
-    Register #(4) Rd_reg (.clk(clk), .en(1'b1), .d(Rd_in), .q(Rd_out));
-    Register #(2) WB_data_reg (.clk(clk), .en(1'b1), .d(WB_data_in), .q(WB_data_out));
-    Register #(1) RegWrite_reg (.clk(clk), .en(1'b1), .d(Reg_in[0]), .q(RegWrite_out));
-    Register #(1) MemWrite_reg (.clk(clk), .en(1'b1), .d(Reg_in[1]), .q(MemWrite_out));
-    Register #(1) MemRead_reg (.clk(clk), .en(1'b1), .d(Reg_in[2]), .q(MemRead_out));
-    Register #(32) BusB_reg (.clk(clk), .en(1'b1), .d(BusB_in), .q(BusB_out));
-    Register #(2) ALUop_reg (.clk(clk), .en(1'b1), .d(ALUop_in), .q(ALUop_out));
-    Register #(32) ALU_A_reg (.clk(clk), .en(1'b1), .d(ALU_A_in), .q(ALU_A_out));
-    Register #(32) ALU_B_reg (.clk(clk), .en(1'b1), .d(ALU_B_in), .q(ALU_B_out));
+    always @(posedge clk) begin
+        Stall_out <= Stall;
+        ReturnAddress_out <= ReturnAddress_in;
+        Rd_out <= Rd_in;
+        WB_data_out <= WB_data_in;
+
+        if (!Stall) begin
+            RegWrite_out <= RegWrite_in;
+            MemWrite_out <= MemWrite_in;
+            MemRead_out <= MemRead_in;
+        end
+
+        BusB_out <= BusB_in;
+        ALUop_out <= ALUop_in;
+        ALU_A_out <= ALU_A_in;
+        ALU_B_out <= ALU_B_in;
+
+    end
 
 endmodule

@@ -1,7 +1,7 @@
 module ImmExtender (
-    input wire [13:0] Imm,
-    input wire extension_op, 
-    output wire [31:0] ImmExt
+    input  [13:0] Imm,
+    input  extension_op, 
+    output  [31:0] ImmExt
 );
 
     wire [31:0] signed_ext   = {{18{Imm[13]}}, Imm};  

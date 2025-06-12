@@ -1,24 +1,33 @@
 module EX_MEM(
-    input clk,RegW_EX, MemWrite_EX, MemRead_EX,
+
+    input clk, RegW_EX, MemWrite_EX, MemRead_EX, reset,
     input [1:0] WBdata_EX,
     input [3:0] Rd_EX,
-	input [31:0] ReturnAddress_EX, BusB_EX, Result_EX,
+    input [31:0] ReturnAddress_EX, BusB_EX, Result_EX,
+
     output reg [31:0] ReturnAddress_Mem, BusB_Mem, Result_Mem,
-    output reg [2:0] Rd_MEM,
-	output reg [1:0] WBdata_Mem,
-	output reg RegW_Mem, MemWrite_Mem, MemRead_Mem
+    output reg [3:0] Rd_MEM,
+    output reg [1:0] WBdata_Mem,
+    output reg RegW_Mem, MemWrite_Mem, MemRead_Mem
+
 );
+    always @(*) begin
+        if (reset) begin
+            Rd_MEM = 4'd0;
+            RegW_Mem = 1'b0;
+        end
+    end
   
     always @(posedge clk) begin
+        ReturnAddress_Mem <= ReturnAddress_EX;
+        BusB_Mem <= BusB_EX;
+        Result_Mem <= Result_EX;
+        Rd_MEM <= Rd_EX;
+        WBdata_Mem <= WBdata_EX;
+        RegW_Mem <= RegW_EX;
+        MemWrite_Mem <= MemWrite_EX;
+        MemRead_Mem <= MemRead_EX;
 
-        ReturnAddress_Mem = ReturnAddress_EX;
-        BusB_Mem = BusB_EX;
-        Result_Mem = Result_EX;
-        Rd_MEM = Rd_EX;
-        WBdata_Mem = WBdata_EX;
-        RegW_Mem = RegW_EX;
-        MemWrite_Mem = MemWrite_EX;
-        MemRead_Mem = MemRead_EX; 
-    
     end
+
 endmodule

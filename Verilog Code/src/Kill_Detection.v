@@ -4,23 +4,19 @@ module Kill_Detection(
     output reg kill
 );
 
-  always @(*) begin
-	    
-        kill = 0;
+    always @(*) begin
 
-        if(OPCode == 6'b001111) kill = 1; 
+        kill = 1'b0;
 
-	    else if(OPCode == 6'b001110) kill = 1;
-	
-        else if(OPCode == 6'b001101) kill = 1;
-    
-        else if(OPCode == 6'b001100 && LT) kill = 1; 
-    
-        else if(OPCode == 6'b001011 && GT) kill = 1;
-    
-        else if(OPCode == 6'b001010 && Zero) kill = 1;
+        if (OPCode == 6'b001111) kill = 1'b1;
+        else if (OPCode == 6'b001110) kill = 1'b1;
+        else if (OPCode == 6'b001101) kill = 1'b1;
+        else if (OPCode == 6'b001100 && LT) kill = 1'b1;
+        else if (OPCode == 6'b001011 && GT) kill = 1'b1;
+        else if (OPCode == 6'b001010 && Zero) kill = 1'b1;
+        else kill = 1'b0;
 
-        else kill = 0; 
-        
     end
+
+
 endmodule

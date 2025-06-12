@@ -7,7 +7,7 @@ module Instructions_Cache (
 
     integer i;
     initial begin
-        $readmemh("../src/instructions.dat", ROM, 0, 21);
+        $readmemh("data/instructions.dat", ROM, 0, 21);
         for (i = 22; i < 65536; i = i + 1) begin
             ROM[i] = 32'b0;
         end

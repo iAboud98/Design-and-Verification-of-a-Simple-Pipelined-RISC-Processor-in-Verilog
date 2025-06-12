@@ -9,10 +9,8 @@ module Memory(
     integer i;
     
     initial begin
-        // Load values from DataFile.dat into the first 16 memory slots
-        $readmemh("../src/DataFile.dat", RAM, 0, 15);
+        $readmemh("data/DataFile.dat", RAM, 0, 15);
 
-        // Initialize the rest of the memory slots to zero
         for (i = 16; i < 65536; i = i + 1) begin
             RAM[i] = 32'h00000000;
         end
