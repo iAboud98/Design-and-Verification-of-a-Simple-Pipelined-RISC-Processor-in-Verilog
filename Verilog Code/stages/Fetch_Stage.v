@@ -1,37 +1,83 @@
+// `include "../src/Instructions_Cache.v"
+// `include "../src/PC_Control.v"
 `include "src/Instructions_Cache.v"
-// `timescale 1ns / 1ps
+`include "src/PC_Control.v"
+
 
 module Fetch_Stage(
-    input clk,
-    input reset,
-    input [31:0] NextPC_in,
-    input [31:0] instruction_in,
-    input Stall_in,
-    input Kill_in,
+    input        clk,
+    input        reset,
+    input [5:0]  OP,
+    input        Zero, 
+    input        LT, 
+    input        GT,
+    input        Delay,
+    input        LDW_SDW,
+    // input [31:0] PC,
+    input [31:0] BusA,
+    input [31:0] Ext_Imm,
+    input        Stall,
+    input        Kill,
+    input [31:0] NextPC_IFID,
+    input [31:0] Instruction_IFID,
 
-    output [31:0] instruction_out,
-    output [31:0] NextPC_out
+    output [31:0] Instruction,
+    output [31:0] NextPC, 
+    output [31:0] Return_Address,
+    output [31:0] PC_Fetch
 );
 
-    wire [31:0] cache_output;
-    reg [31:0] CurrentPC;
+    reg [31:0] PC;
+    wire [31:0] NextPC_Control;
 
-    always @(*) begin
+
+    PC_Control pc_control (
+        .reset(reset),
+        .PC(PC),
+        .BusA(BusA),
+        .Ext_Imm(Ext_Imm),
+        .OP(OP),
+        .Zero(Zero),
+        .Less(LT),
+        .Greater(GT),
+        .Delay(Delay),
+        .LDWSDW(LDW_SDW),
+
+        .NextPC(NextPC_Control),
+        .ReturnAddress(Return_Address)
+    );
+
+    wire [31:0] NPC;
+
+    assign NPC = (Stall == 1'b0) ? NextPC_Control : NextPC_IFID;
+
+    always @(posedge clk or posedge reset) begin
         if (reset)
-            CurrentPC = 32'd0;
+            PC <= 32'b0;
+        else
+            PC <= NPC;
     end
 
-    Instructions_Cache icache (.address(CurrentPC[15:0]), .inst(cache_output));
+    wire [15:0] Address;
+    assign Address = PC[15:0];
 
-    wire [31:0] kill_mux_out;
-    assign kill_mux_out = Kill_in ? 32'hfc000000 : cache_output;
-    assign instruction_out = Stall_in ? instruction_in : kill_mux_out;
-    assign NextPC_out = NextPC_in;
+    wire [31:0] inst;
 
-    always @(posedge clk) begin
+    Instructions_Cache inst_cache (.address(Address), .inst(inst));
 
-        CurrentPC <= NextPC_in;
+    wire [31:0] mux1_out;
 
-    end
+    assign mux1_out = (Kill == 1'b0) ? inst : 32'hfc000000;
+
+    assign Instruction = (Stall == 1'b0) ? mux1_out : Instruction_IFID;
+    
+    assign NextPC = NPC;
+
+    assign PC_Fetch = PC;
+    
+    // always @(posedge clk or reset) begin
+    //     $strobe("Cycle @ %0t: PC = %h | NPC = %h | Inst = %h", $time, PC_Fetch, NextPC, Instruction);
+    // end
+
 
 endmodule
