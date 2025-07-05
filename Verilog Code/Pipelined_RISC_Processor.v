@@ -3,7 +3,7 @@
 // `include "stages/Excution_Stage.v"
 // `include "stages/Memory_Stage.v"
 // `include "stages/WriteBack_Stage.v"
-// `include "src/IF_ID.v"
+`include "src/IF_ID.v"
 // `include "src/ID_EX.v"
 // `include "src/EX_MEM.v"
 // `include "src/MEM_WB.v"
@@ -37,14 +37,15 @@ module Pipelined_RISC_Processor ();
     reg [31:0] Ext_Imm = 32'b0;
     reg        Stall = 1'b0;
     reg        Kill = 1'b0;
-    reg [31:0] NextPC_IFID = 32'b0;
-    reg [31:0] Instruction_IFID = 32'b0;
+
 
     // Wires for outputs
     wire [31:0] Instruction;
     wire [31:0] NextPC;
     wire [31:0] Return_Address;
     wire [31:0] PC_Fetch;
+    wire [31:0] NextPC_IFID;
+    wire [31:0] Instruction_IFID;
 
 
     // Instantiate Fetch_Stage
@@ -65,24 +66,25 @@ module Pipelined_RISC_Processor ();
         .Instruction_IFID(Instruction_IFID),
         
         .Instruction(Instruction),
-        .NextPC(NextPC), 
+        .NextPC(NextPC),
         .Return_Address(Return_Address),
         .PC_Fetch(PC_Fetch)
     );
 
+
+    IF_ID if_id (
+        .clk(clk),
+        .reset(reset),
+        .Delay(Delay),
+        .instruction_in(Instruction),
+        .NextPC_in(NextPC),
+
+        .instruction_out(Instruction_IFID),
+        .NextPC_out(NextPC_IFID)
+    );
+
+
 endmodule
-
-    // wire Delay_Decode;
-    // wire [31:0] PC_to_Decode, instruction_to_Decode;
-    // IF_ID if_id (
-    //     .clk(clk),
-    //     .reset(reset),
-    //     .Delay(Delay_Decode),
-    //     .instruction_in(instruction_Fetch),
-
-    //     .instruction_out(instruction_to_Decode)
-    // );
-
 
     // // //-> outputs
     // wire MemWrite_out, MemRead_out, RegWrite_out, Stall_EX, RegWrite_EX, MEMRead_EX, RegWrite_MEM, RegWrite_WB;
