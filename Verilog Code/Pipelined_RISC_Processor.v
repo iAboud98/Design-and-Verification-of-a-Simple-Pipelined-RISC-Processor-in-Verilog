@@ -1,10 +1,10 @@
 `include "stages/Fetch_Stage.v"
-// `include "stages/Decode_Stage.v"
+`include "stages/Decode_Stage.v"
 // `include "stages/Excution_Stage.v"
 // `include "stages/Memory_Stage.v"
 // `include "stages/WriteBack_Stage.v"
 `include "src/IF_ID.v"
-// `include "src/ID_EX.v"
+`include "src/ID_EX.v"
 // `include "src/EX_MEM.v"
 // `include "src/MEM_WB.v"
 
@@ -27,17 +27,12 @@ module Pipelined_RISC_Processor ();
     end
 
     // Declare all inputs to Fetch_Stage
-    reg [5:0]  OP = 6'b0;
-    reg        Zero = 1'b1;
-    reg        LT = 1'b0;
-    reg        GT = 1'b0;
-    reg        Delay = 1'b0;
-    reg        LDW_SDW = 1'b0;
-    reg [31:0] BusA = 32'b0;
-    reg [31:0] Ext_Imm = 32'b0;
-    reg        Stall = 1'b0;
-    reg        Kill = 1'b0;
-
+    wire [31:0] Ext_Imm;
+    wire [31:0] BusA;
+    wire [5:0] OP;
+    wire Zero, LT, GT;
+    wire Kill, Stall, Delay;
+    wire LDWSDW;
 
     // Wires for outputs
     wire [31:0] Instruction;
@@ -82,83 +77,98 @@ module Pipelined_RISC_Processor ();
         .instruction_out(Instruction_IFID),
         .NextPC_out(NextPC_IFID)
     );
+    
+    reg Stall_ex = 1'b0;
+    reg RegWrite_WB = 1'b0;
+    reg RegWrite_EX = 1'b0;
+    reg RegWrite_MEM = 1'b0;
+    reg MEMRead_EX = 1'b0;
+    reg [3:0] Rd_WB = 4'b0;
+    reg [3:0] Rd_EX = 4'b0;
+    reg [3:0] Rd_MEM = 4'b0;
+    reg [31:0] Data_WB = 32'b0;
+    reg [31:0] ALU_result_EX = 32'b0;
+    reg [31:0] Data_MEM = 32'b0;
 
+    //out
+    wire [1:0] ALUop_out, WBdata_Decode;
+    wire [3:0] Rd_Decode;
+    wire MemWrie_Decode, MemRead_Decode, RegWrite_Decode;
+    wire [31:0] ALU_A, ALU_B, BusB;
+
+    Decode_Stage decode_stage (
+        .clk(clk),
+        .reset(reset),
+        .instruction_in(Instruction_IFID),
+        .PC_Fetch(PC_Fetch),
+        .RegWrite_WB(RegWrite_WB),
+        .RegWrite_EX(RegWrite_EX),
+        .RegWrite_MEM(RegWrite_MEM),
+        .Rd_WB(Rd_WB),
+        .Rd_EX(Rd_EX),
+        .Rd_MEM(Rd_MEM),
+        .Data_WB(Data_WB),
+        .Data_MEM(Data_MEM),
+        .MEMRead_EX(MEMRead_EX),
+        .Stall_EX(Stall_ex),
+        .ALU_result_EX(ALU_result_EX),
+
+        .ALUop_out(ALUop_out),
+        .LDWSDW(LDWSDW),
+        .MemWrite_out(MemWrie_Decode),
+        .Ext_Imm(Ext_Imm),
+        .MemRead_out(MemRead_Decode),
+        .WBdata_out(WBdata_Decode),
+        .RegWrite_out(RegWrite_Decode),
+        .Rd_Decode(Rd_Decode),
+        .ALU_A(ALU_A),
+        .ALU_B(ALU_B),
+        .BusB(BusB),
+        .Zero(Zero),
+        .LT(LT),
+        .GT(GT),
+        .OP(OP),
+        .BusA(BusA),
+        .Delay(Delay),
+        .Kill(Kill),
+        .Stall(Stall)
+    );
+
+
+    wire [31:0] ALU_B_out, ALU_A_out, BusB_out, Return_Address_out_IDEX;
+    wire [3:0] Rd_out_IDEX;
+    wire [1:0] ALUop_out_IDEX, WBdata_out_IDEX;
+    wire MemRead_out_IDEX, MemWrite_out_IDEX, RegWrite_out_IDEX, Stall_out_IDEX;
+
+    ID_EX id_ex (
+        .clk(clk),
+        .reset(reset),
+        .Stall(Stall),
+        .ReturnAddress_in(Return_Address),
+        .Rd_in(Rd_Decode),
+        .WB_data_in(WBdata_Decode),
+        .RegWrite_in(RegWrite_Decode),
+        .MemWrite_in(MemWrie_Decode),
+        .MemRead_in(MemRead_Decode),
+        .BusB_in(BusB),
+        .ALUop_in(ALUop_out),
+        .ALU_A_in(ALU_A),
+        .ALU_B_in(ALU_B),
+
+        .ALU_B_out(ALU_B_out),
+        .ALU_A_out(ALU_A_out),
+        .ALUop_out(ALUop_out_IDEX),
+        .BusB_out(BusB_out),
+        .MemRead_out(MemRead_out_IDEX),
+        .MemWrite_out(MemWrite_out_IDEX),
+        .RegWrite_out(RegWrite_out_IDEX),
+        .WB_data_out(WBdata_out_IDEX),
+        .Rd_out(Rd_out_IDEX),
+        .ReturnAddress_out(Return_Address_out_IDEX),
+        .Stall_out(Stall_out_IDEX)
+    );
 
 endmodule
-
-    // // //-> outputs
-    // wire MemWrite_out, MemRead_out, RegWrite_out, Stall_EX, RegWrite_EX, MEMRead_EX, RegWrite_MEM, RegWrite_WB;
-    // wire [1:0] ALUop_out, WBdata_out;
-    // wire [3:0] Rd_Decode, Rd_EX, Rd_MEM, Rd_WB;
-    // wire [31:0] ALU_A, ALU_B, BusB, ReturnAddress, ALU_result_EX, Data_MEM, Data_WB;
-    
-
-    // Decode_Stage decode_stage (
-    //     .reset(reset),
-    //     .clk(clk),
-    //     .instruction_in(instruction_to_Decode),
-    //     .NextPC_in(PC_to_Decode),
-    //     .Stall_EX(Stall_EX),
-    //     .Rd_WB(Rd_WB),
-    //     .RegWrite_WB(RegWrite_WB),
-    //     .Data_WB(Data_WB),
-    //     .Rd_EX(Rd_EX),
-    //     .Rd_MEM(Rd_MEM),
-    //     .RegWrite_EX(RegWrite_EX),
-    //     .MEMRead_EX(MEMRead_EX),
-    //     .RegWrite_MEM(RegWrite_MEM),
-    //     .ALU_result_EX(ALU_result_EX),
-    //     .Data_MEM(Data_MEM),
-    //     .PC_Fetch(NextPC_Fetch),
-
-    //     .ALUop_out(ALUop_out),
-    //     .MemWrite_out(MemWrite_out),
-    //     .MemRead_out(MemRead_out),
-    //     .WBdata_out(WBdata_out),
-    //     .RegWrite_out(RegWrite_out),
-    //     .Rd_Decode(Rd_Decode),
-    //     .instruction_out(instruction_from_Decode),
-    //     .NextPC_out(PC_from_Decode),
-    //     .ALU_A(ALU_A),
-    //     .ALU_B(ALU_B),
-    //     .BusB(BusB),
-    //     .ReturnAddress(ReturnAddress),
-    //     .Kill(Kill_Decode),
-    //     .Delay(Delay_Decode),
-    //     .Stall(Stall_Decode)
-    // );
-
-    // wire [31:0] ALU_A_EX, ALU_B_EX, BusB_EX, ReturnAddress_EX;
-    // wire [1:0] ALUop_EX, WBdata_EX;
-    // wire MEMWrite_EX;
-
-    // ID_EX id_ex (
-    //     .clk(clk),
-    //     .reset(reset),
-    //     .Stall(Stall_Decode),
-    //     .ReturnAddress_in(ReturnAddress),
-    //     .Rd_in(Rd_Decode),
-    //     .WB_data_in(WBdata_out),
-    //     .RegWrite_in(RegWrite_out),
-    //     .MemWrite_in(MemWrite_out),
-    //     .MemRead_in(MemRead_out),
-    //     .BusB_in(BusB),
-    //     .ALUop_in(ALUop_out),
-    //     .ALU_A_in(ALU_A),
-    //     .ALU_B_in(ALU_B),
-
-    //     .ALU_B_out(ALU_B_EX),
-    //     .ALU_A_out(ALU_A_EX),
-    //     .ALUop_out(ALUop_EX),
-    //     .BusB_out(BusB_EX),
-    //     .MemRead_out(MEMRead_EX),
-    //     .MemWrite_out(MEMWrite_EX),
-    //     .RegWrite_out(RegWrite_EX),
-    //     .WB_data_out(WBdata_EX),
-    //     .Rd_out(Rd_EX),
-    //     .ReturnAddress_out(ReturnAddress_EX),
-    //     .Stall_out(Stall_EX)
-    // );
 
     // wire [31:0] BusB_EX_out, ReturnAddress_EX_out;
     // wire [3:0] Rd_EX_out;
