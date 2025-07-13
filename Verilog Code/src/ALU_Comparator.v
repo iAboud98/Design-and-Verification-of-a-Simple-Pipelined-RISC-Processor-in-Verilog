@@ -1,17 +1,13 @@
 module ALU_Comparator (
-    input signed [31:0] ALU_A,
-    input signed [31:0] ALU_B,
-    output reg eq,
-    output reg gt,
-    output reg lt
+    input  signed [31:0] ALU_A,
+    input  signed [31:0] ALU_B,
+    output        eq,
+    output        gt,
+    output        lt
 );
 
-	always @(*) begin
-		eq = 0;
-		lt = 0;
-		gt = 0;
-		if (ALU_A == ALU_B)  eq <= 1;
-	    else if (ALU_A > ALU_B)  gt <= 1;
-	    else  lt <= 1;
-	end
+    assign eq = (ALU_A == ALU_B);
+    assign gt = (ALU_A >  ALU_B);
+    assign lt = (ALU_A <  ALU_B);
+
 endmodule
