@@ -1,6 +1,6 @@
 `include "stages/Fetch_Stage.v"
 `include "stages/Decode_Stage.v"
-// `include "stages/Excution_Stage.v"
+`include "stages/Excution_Stage.v"
 // `include "stages/Memory_Stage.v"
 // `include "stages/WriteBack_Stage.v"
 `include "src/IF_ID.v"
@@ -78,6 +78,8 @@ module Pipelined_RISC_Processor ();
         .NextPC_out(NextPC_IFID)
     );
     
+    wire [31:0] ALU_result_EX;
+
     reg Stall_ex = 1'b0;
     reg RegWrite_WB = 1'b0;
     reg RegWrite_EX = 1'b0;
@@ -87,7 +89,6 @@ module Pipelined_RISC_Processor ();
     reg [3:0] Rd_EX = 4'b0;
     reg [3:0] Rd_MEM = 4'b0;
     reg [31:0] Data_WB = 32'b0;
-    reg [31:0] ALU_result_EX = 32'b0;
     reg [31:0] Data_MEM = 32'b0;
 
     //out
@@ -168,33 +169,16 @@ module Pipelined_RISC_Processor ();
         .Stall_out(Stall_out_IDEX)
     );
 
+    Excution_Stage excution_stage (
+        .ALUOp(ALUop_out_IDEX),
+        .ALU_A(ALU_A_out),
+        .ALU_B(ALU_B_out),
+
+        .ALU_result(ALU_result_EX)
+    );
+
+
 endmodule
-
-    // wire [31:0] BusB_EX_out, ReturnAddress_EX_out;
-    // wire [3:0] Rd_EX_out;
-    // wire [1:0] WBdata_EX_out;
-    // wire RegWrite_EX_out, MEMWrite_EX_out, MEMRead_EX_out;
-    // Excution_Stage excution_stage (
-    //     .Rd_EX_in(Rd_EX),
-    //     .WBdata_EX_in(WBdata_EX),
-    //     .RegWrite_EX_in(RegWrite_EX),
-    //     .MemWrie_EX_in(MEMWrite_EX),
-    //     .MemRead_EX_in(MEMRead_EX),
-    //     .BusB_EX_in(BusB_EX),
-    //     .ALUOp_EX_in(ALUop_EX),
-    //     .ALU_A(ALU_A_EX),
-    //     .ALU_B(ALU_B_EX),
-    //     .ReturnAddress_EX_in(ReturnAddress_EX),
-
-    //     .RegWrite_EX_out(RegWrite_EX_out),
-    //     .BusB_EX_out(BusB_EX_out),
-    //     .MemWrite_EX_out(MEMWrite_EX_out),
-    //     .MemRead_EX_out(MEMRead_EX_out),
-    //     .WBdata_EX_out(WBdata_EX_out),
-    //     .Rd_EX_out(Rd_EX_out),
-    //     .ALU_Result(ALU_result_EX),
-    //     .ReturnAddress_EX_out(ReturnAddress_EX_out)
-    // );
 
     // wire [31:0] BusB_MEM, ReturnAddress_MEM, ALU_result_MEM;
     // wire [1:0] WBdata_MEM;
