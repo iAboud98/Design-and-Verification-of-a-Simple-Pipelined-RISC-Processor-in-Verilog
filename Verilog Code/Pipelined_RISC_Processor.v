@@ -5,7 +5,7 @@
 // `include "stages/WriteBack_Stage.v"
 `include "src/IF_ID.v"
 `include "src/ID_EX.v"
-// `include "src/EX_MEM.v"
+`include "src/EX_MEM.v"
 // `include "src/MEM_WB.v"
 
 
@@ -80,22 +80,18 @@ module Pipelined_RISC_Processor ();
     
     wire [31:0] ALU_result_EX;
 
-    reg Stall_ex = 1'b0;
     reg RegWrite_WB = 1'b0;
-    reg RegWrite_EX = 1'b0;
-    reg RegWrite_MEM = 1'b0;
-    reg MEMRead_EX = 1'b0;
     reg [3:0] Rd_WB = 4'b0;
-    reg [3:0] Rd_EX = 4'b0;
-    reg [3:0] Rd_MEM = 4'b0;
     reg [31:0] Data_WB = 32'b0;
     reg [31:0] Data_MEM = 32'b0;
 
     //out
     wire [1:0] ALUop_out, WBdata_Decode;
-    wire [3:0] Rd_Decode;
-    wire MemWrie_Decode, MemRead_Decode, RegWrite_Decode;
+    wire [3:0] Rd_Decode, Rd_EX, Rd_MEM;
+    wire MemWrie_Decode, MemRead_Decode, RegWrite_Decode, RegWrite_EX, Stall_EX, MEMRead_EX;
+    wire RegWrite_MEM;
     wire [31:0] ALU_A, ALU_B, BusB;
+
 
     Decode_Stage decode_stage (
         .clk(clk),
@@ -111,7 +107,7 @@ module Pipelined_RISC_Processor ();
         .Data_WB(Data_WB),
         .Data_MEM(Data_MEM),
         .MEMRead_EX(MEMRead_EX),
-        .Stall_EX(Stall_ex),
+        .Stall_EX(Stall_EX),
         .ALU_result_EX(ALU_result_EX),
 
         .ALUop_out(ALUop_out),
@@ -137,9 +133,8 @@ module Pipelined_RISC_Processor ();
 
 
     wire [31:0] ALU_B_out, ALU_A_out, BusB_out, Return_Address_out_IDEX;
-    wire [3:0] Rd_out_IDEX;
     wire [1:0] ALUop_out_IDEX, WBdata_out_IDEX;
-    wire MemRead_out_IDEX, MemWrite_out_IDEX, RegWrite_out_IDEX, Stall_out_IDEX;
+    wire MemWrite_out_IDEX, RegWrite_out_IDEX;
 
     ID_EX id_ex (
         .clk(clk),
@@ -160,13 +155,13 @@ module Pipelined_RISC_Processor ();
         .ALU_A_out(ALU_A_out),
         .ALUop_out(ALUop_out_IDEX),
         .BusB_out(BusB_out),
-        .MemRead_out(MemRead_out_IDEX),
-        .MemWrite_out(MemWrite_out_IDEX),
-        .RegWrite_out(RegWrite_out_IDEX),
-        .WB_data_out(WBdata_out_IDEX),
-        .Rd_out(Rd_out_IDEX),
+        .MemRead_out(MEMRead_EX), 
+        .MemWrite_out(MemWrite_out_IDEX), 
+        .RegWrite_out(RegWrite_EX),
+        .WB_data_out(WBdata_out_IDEX), 
+        .Rd_out(Rd_EX), 
         .ReturnAddress_out(Return_Address_out_IDEX),
-        .Stall_out(Stall_out_IDEX)
+        .Stall_out(Stall_EX) 
     );
 
     Excution_Stage excution_stage (
@@ -177,34 +172,78 @@ module Pipelined_RISC_Processor ();
         .ALU_result(ALU_result_EX)
     );
 
+    always @(posedge clk) begin
+        $strobe("\nTime: %4t", $time);
+
+        $strobe("ID_EX Outputs:");
+        $strobe("    Return_Address_out_IDEX = 0x%08h", Return_Address_out_IDEX);
+        $strobe("    Rd_EX = %01h | RegWrite_EX = %b", Rd_EX, RegWrite_EX);
+        $strobe("    MemRead_EX = %b | MemWrite_out_IDEX = %b", MEMRead_EX, MemWrite_out_IDEX);
+        $strobe("    WBdata_out_IDEX = %02b", WBdata_out_IDEX);
+        $strobe("    ALU_A_out = 0x%08h | ALU_B_out = 0x%08h", ALU_A_out, ALU_B_out);
+        $strobe("    ALUop_out_IDEX = %02b | BusB_out = 0x%08h", ALUop_out_IDEX, BusB_out);
+        $strobe("    Stall_EX = %b", Stall_EX);
+
+        $strobe("Execution Stage Output:");
+        $strobe("    ALU_result_EX = 0x%08h", ALU_result_EX);
+    end
+
+    // always @(posedge clk) begin
+    //     $strobe("\nTime: %4t | Fetch Stage Inputs", $time);
+    //     $strobe("    OP = %02h | Zero = %b | LT = %b | GT = %b", OP, Zero, LT, GT);
+    //     $strobe("    Delay = %b | LDW_SDW = %b | Stall = %b | Kill = %b", Delay, LDW_SDW, Stall, Kill);
+    //     $strobe("    BusA = 0x%08h | Ext_Imm = 0x%08h", BusA, Ext_Imm);
+    //     $strobe("    NextPC_IFID = 0x%08h | Instruction_IFID = 0x%08h", NextPC_IFID, Instruction_IFID);
+    // end
+
+
+    // always @(posedge clk) begin
+    //     $strobe("\nTime: %4t | Fetch Stage Outputs", $time);
+    //     $strobe("    PC_Fetch        = 0x%08h", PC_Fetch);
+    //     $strobe("    Instruction     = 0x%08h | Binary: %032b", Instruction, Instruction);
+    //     $strobe("    NextPC          = 0x%08h", NextPC);
+    //     $strobe("    Return_Address  = 0x%08h", Return_Address);
+    // end
+
+
+
+    wire [31:0] BusB_MEM, ReturnAddress_MEM, ALU_result_MEM;
+    wire [1:0] WBdata_MEM;
+    wire MemRead_MEM, MemWrite_MEM;
+
+    EX_MEM ex_mem(
+        .clk(clk),
+        .reset(reset),
+        .RegW_EX(RegWrite_EX),
+        .MemWrite_EX(MemWrite_out_IDEX),
+        .MemRead_EX(MEMRead_EX),
+        .WBdata_EX(WBdata_out_IDEX),
+        .Rd_EX(Rd_EX),
+        .ReturnAddress_EX(Return_Address_out_IDEX),
+        .BusB_EX(BusB_out),
+        .Result_EX(ALU_result_EX),
+
+        .ReturnAddress_Mem(ReturnAddress_MEM),
+        .BusB_Mem(BusB_MEM),
+        .Result_Mem(ALU_result_MEM),
+        .Rd_MEM(Rd_MEM),
+        .WBdata_Mem(WBdata_MEM),
+        .RegW_Mem(RegWrite_MEM),
+        .MemWrite_Mem(MemWrite_MEM),
+        .MemRead_Mem(MemRead_MEM)
+    );
+
+    // always @(posedge clk) begin
+    //     $strobe("\nTime: %4t | EX_MEM Inputs", $time);
+    //     $strobe("    RegW_EX = %b | MemWrite_EX = %b | MemRead_EX = %b", RegWrite_EX, MemWrite_out_IDEX, MEMRead_EX);
+    //     $strobe("    WBdata_EX = %02b | Rd_EX = %01h", WBdata_out_IDEX, Rd_EX);
+    //     $strobe("    ReturnAddress_EX = 0x%08h", Return_Address_out_IDEX);
+    //     $strobe("    BusB_EX = 0x%08h | Result_EX = 0x%08h", BusB_out, ALU_result_EX);
+    // end
+
+
 
 endmodule
-
-    // wire [31:0] BusB_MEM, ReturnAddress_MEM, ALU_result_MEM;
-    // wire [1:0] WBdata_MEM;
-    // wire MemRead_MEM, MemWrite_MEM;
-    // EX_MEM ex_mem(
-
-    //     .clk(clk),
-    //     .reset(reset),
-    //     .RegW_EX(RegWrite_EX_out),
-    //     .MemWrite_EX(MEMWrite_EX_out),
-    //     .MemRead_EX(MEMReMEMRead_EX_outad_EX),
-    //     .WBdata_EX(WBdata_EX_out),
-    //     .Rd_EX(Rd_EX_out),
-    //     .ReturnAddress_EX(ReturnAddress_EX),
-    //     .BusB_EX(BusB_EX_out),
-    //     .Result_EX(ALU_result_EX),
-
-    //     .ReturnAddress_Mem(ReturnAddress_MEM),
-    //     .BusB_Mem(BusB_MEM),
-    //     .Result_Mem(ALU_result_MEM),
-    //     .Rd_MEM(Rd_MEM),
-    //     .WBdata_Mem(WBdata_MEM),
-    //     .RegW_Mem(RegWrite_MEM),
-    //     .MemWrite_Mem(MemWrite_MEM),
-    //     .MemRead_Mem(MemRead_MEM)
-    // );
 
     // Memory_Stage memory_stage (
     //     .clk(clk),
