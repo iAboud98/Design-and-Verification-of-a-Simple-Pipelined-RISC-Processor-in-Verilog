@@ -116,28 +116,29 @@ module Control_Unit (
     output reg   ExtOp,
 
 	output       delay,
-    output       validMemInst,
+    output       LDWSDW,
     output       secondCycle,
 
     output [1:0] RA_needed,
     output [1:0] RB_needed
 );
-    wire clear, count;
+    wire count;
     reg [1:0] counterData;
 
     wire isLDW = (OP == 6'd8);
     wire isSDW = (OP == 6'd9);
-    assign validMemInst = isLDW | isSDW;
 
-    wire LDWSDW = validMemInst & ~Error;
+	assign LDWSDW = isLDW | isSDW & ~Error;
+    // assign validMemInst = isLDW | isSDW;
+
+    // wire LDWSDW = validMemInst & ~Error;
 
     assign secondCycle = (counterData == 2'd2);
-    assign clear = ~validMemInst;
     assign count = LDWSDW & ~stall;		 
-	assign delay = LDWSDW & ~ secondCycle;
+	assign delay = LDWSDW & ~secondCycle;
 
     always @(posedge clk or posedge reset) begin
-        if (reset || clear)
+        if (reset)
             counterData <= 2'd0;
         else if (count) begin
             if (counterData == 2'd0)
