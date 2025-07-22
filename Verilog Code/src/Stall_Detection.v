@@ -11,7 +11,7 @@ module Stall_Detection(
         if (reset) begin
             stall = 1'b0;
         end else begin
-            stall = MEMRead_EX && SecondCycle && (
+            stall = MEMRead_EX && ~SecondCycle && (
                 (Rd_EX == Ra && Ra_Needed[0]) ||
                 (Rd_EX == Rb && Rb_Needed[0])
             );
