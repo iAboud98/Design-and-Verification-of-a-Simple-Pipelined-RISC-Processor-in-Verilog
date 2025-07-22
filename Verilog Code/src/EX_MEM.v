@@ -11,23 +11,26 @@ module EX_MEM(
     output reg RegW_Mem, MemWrite_Mem, MemRead_Mem
 
 );
-    always @(*) begin
-        if (reset) begin
-            Rd_MEM = 4'd0;
-            RegW_Mem = 1'b0;
-        end
-    end
-  
     always @(posedge clk) begin
-        ReturnAddress_Mem <= ReturnAddress_EX;
-        BusB_Mem <= BusB_EX;
-        Result_Mem <= Result_EX;
-        Rd_MEM <= Rd_EX;
-        WBdata_Mem <= WBdata_EX;
-        RegW_Mem <= RegW_EX;
-        MemWrite_Mem <= MemWrite_EX;
-        MemRead_Mem <= MemRead_EX;
-
+        if (reset) begin
+            ReturnAddress_Mem <= 32'd0;
+            BusB_Mem <= 32'd0;
+            Result_Mem <= 32'd0;
+            Rd_MEM <= 4'd0;
+            RegW_Mem <= 1'b0;
+            WBdata_Mem <= 2'b00;
+            MemWrite_Mem <= 1'b0;
+            MemRead_Mem <= 1'b0;
+        end else begin
+            ReturnAddress_Mem <= ReturnAddress_EX;
+            BusB_Mem <= BusB_EX;
+            Result_Mem <= Result_EX;
+            Rd_MEM <= Rd_EX;
+            WBdata_Mem <= WBdata_EX;
+            RegW_Mem <= RegW_EX;
+            MemWrite_Mem <= MemWrite_EX;
+            MemRead_Mem <= MemRead_EX;
+        end
     end
 
 endmodule
