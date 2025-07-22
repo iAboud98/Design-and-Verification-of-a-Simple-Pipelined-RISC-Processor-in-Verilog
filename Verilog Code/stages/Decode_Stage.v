@@ -62,7 +62,7 @@ module Decode_Stage(
     Control_Unit control_unit( .clk(clk), .reset(reset), .OP(OP), .Error(Error), .stall(Stall_EX),
                         .RegWrite(RegWrite), .MemRead(MemRead_out), .MemWrite(MemWrite_out),
                         .ALUSrc(ALUSrc), .RegSrc(RegSrc), .WBdata(WBdata_out), .ALUop(ALUop_out),
-                        .ExtOp(ExtOp), .delay(Delay), .validMemInst(LDWSDW), 
+                        .ExtOp(ExtOp), .delay(Delay), .LDWSDW(LDWSDW), 
                         .secondCycle(secondCycle),.RA_needed(RaNeeded), .RB_needed(RbNeeded));
 
     wire [31:0] Extend_out;
@@ -119,6 +119,16 @@ module Decode_Stage(
 
     assign RegWrite_out = RegWrite & (PC_Fetch != 32'b0);
     assign Rd_Decode = secondCycle ? (Rd + 1) : Rd;
+
+    // always @(posedge clk) begin
+    //     $strobe("\nTime: %4t | Stall Detection Inputs & Output", $time);
+
+    //     $strobe("    MEMRead_EX = %b | SecondCycle = %b", MEMRead_EX, secondCycle);
+    //     $strobe("    Ra_Needed = %02b | Rb_Needed = %02b", RaNeeded, RbNeeded);
+    //     $strobe("    Rd_EX = %01h | Ra = %01h | Rb = %01h", Rd_EX, Ra, Rb);
+    //     $strobe("    Stall = %b", Stall);
+    // end
+
 
 
 //     initial begin
