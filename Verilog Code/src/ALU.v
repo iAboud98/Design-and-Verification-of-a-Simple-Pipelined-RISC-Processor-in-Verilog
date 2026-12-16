@@ -1,37 +1,25 @@
-module ALU(
-    input signed [31:0] A, B,
-    input signed [1:0] ALUop,
-    output reg signed [31:0] OUT,
-    output reg signed Z,
-    output reg signed LT,
-    output reg signed GT
+// ALU: 00 = OR, 01 = ADD, 10 = SUB, 11 = CMP (0 if A==B, -1 if A<B, 1 if A>B, signed).
+module ALU (
+    input  signed [31:0] A,
+    input  signed [31:0] B,
+    input         [1:0]  ALUop,
+    output reg    [31:0] OUT,
+    output               Z,
+    output               LT,
+    output               GT
 );
 
+    assign Z  = (A == B);
+    assign LT = (A <  B);
+    assign GT = (A >  B);
+
     always @(*) begin
-        OUT = 0;
-        Z = 0;
-        LT = 0;
-        GT = 0;
-
         case (ALUop)
-        2'b00: OUT = A | B;      
-        2'b01: OUT = A + B;      
-        2'b10: OUT = A - B;      
-        2'b11: begin             
-            if (A == B)
-            OUT = 0;
-            else if (A > B)
-            OUT = 1;
-            else
-            OUT = -1;
-        end
+            2'b00: OUT = A | B;
+            2'b01: OUT = A + B;
+            2'b10: OUT = A - B;
+            2'b11: OUT = Z ? 32'd0 : (LT ? 32'hFFFFFFFF : 32'd1);
         endcase
-
-        if (A == B)
-        Z = 1;
-        else if (A > B)
-        GT = 1;
-        else
-        LT = 1;
     end
+
 endmodule

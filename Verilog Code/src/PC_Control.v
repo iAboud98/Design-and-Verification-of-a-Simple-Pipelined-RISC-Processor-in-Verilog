@@ -1,5 +1,10 @@
+// PC_Control: selects the next PC (Logisim "PC control" ROM, decoded).
+//   PC      = current fetch PC (already = address of decode instruction + 1)
+//   Branch / J / CLL target = PC + Ext_Imm - 1  (= instruction address + Imm)
+//   JR target               = BusA (register file output, not forwarded)
+//   LDW/SDW first cycle     = hold PC
+//   every other opcode (incl. the NOP 0xFC000000 inserted by Kill) = PC + 1
 module PC_Control (
-    input  reset,
     input  [31:0] PC,
     input  [31:0] BusA,
     input  [31:0] Ext_Imm,
@@ -9,59 +14,26 @@ module PC_Control (
     input         Greater,
     input         Delay,
     input         LDWSDW,
-  	
+
     output reg [31:0] NextPC,
     output     [31:0] ReturnAddress
-    
 );
-  	
+
+    wire [31:0] PC_plus_1   = PC + 32'd1;
+    wire [31:0] Target      = PC + (Ext_Imm - 32'd1);
+
     assign ReturnAddress = PC;
+
     always @(*) begin
-
-        if (reset) begin
-            NextPC = 32'd1;
-        end else begin
-
-            case (OP)
-                6'd0, 6'd1, 6'd2, 6'd3, 6'd4, 6'd5, 6'd6, 6'd7: begin
-                    NextPC = PC + 1;
-                end
-                6'd8, 6'd9: begin
-                    if (Delay && LDWSDW)
-                        NextPC = PC;
-                    else
-                        NextPC = PC + 1;
-                end
-                6'd10: begin
-                    if (Zero)
-                        NextPC = PC + Ext_Imm - 1;
-                    else
-                        NextPC = PC + 1;
-                end
-                6'd11: begin
-                    if (Greater)
-                        NextPC = PC + Ext_Imm - 1;
-                    else
-                        NextPC = PC + 1;
-                end
-                6'd12: begin
-                    if (Less)
-                        NextPC = PC + Ext_Imm - 1;
-                    else
-                        NextPC = PC + 1;
-                end
-                6'd13: begin
-                    NextPC = BusA;
-                end
-                6'd14,
-                6'd15: begin
-                    NextPC = PC + Ext_Imm -1;
-                end
-                default: begin
-                    NextPC = PC;
-                end
-            endcase
-        end
+        case (OP)
+            6'd8, 6'd9: NextPC = (Delay && LDWSDW) ? PC : PC_plus_1;   // LDW / SDW
+            6'd10:      NextPC = Zero    ? Target : PC_plus_1;          // BZ
+            6'd11:      NextPC = Greater ? Target : PC_plus_1;          // BGZ
+            6'd12:      NextPC = Less    ? Target : PC_plus_1;          // BLZ
+            6'd13:      NextPC = BusA;                                  // JR
+            6'd14, 6'd15: NextPC = Target;                              // J / CLL
+            default:    NextPC = PC_plus_1;
+        endcase
     end
 
 endmodule

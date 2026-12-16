@@ -1,24 +1,18 @@
-module Kill_Detection(
-    input reset,
-    input [5:0] OPCode,
-    input Zero, GT, LT,
-    output reg kill
+// Kill_Detection: a taken branch or any jump in decode replaces the fetched
+// instruction with a NOP.
+module Kill_Detection (
+    input  [5:0] OPCode,
+    input        Zero,
+    input        GT,
+    input        LT,
+    output       kill
 );
 
-    always @(*) begin
-        if (reset) begin
-            kill = 1'b0;
-        end else begin
-            kill = 1'b0;
-
-            if (OPCode == 6'b001111) kill = 1'b1;
-            else if (OPCode == 6'b001110) kill = 1'b1;
-            else if (OPCode == 6'b001101) kill = 1'b1;
-            else if (OPCode == 6'b001100 && LT) kill = 1'b1;
-            else if (OPCode == 6'b001011 && GT) kill = 1'b1;
-            else if (OPCode == 6'b001010 && Zero) kill = 1'b1;
-        end
-    end
+    assign kill = (OPCode == 6'd10 & Zero) |   // BZ
+                  (OPCode == 6'd11 & GT)   |   // BGZ
+                  (OPCode == 6'd12 & LT)   |   // BLZ
+                  (OPCode == 6'd13)        |   // JR
+                  (OPCode == 6'd14)        |   // J
+                  (OPCode == 6'd15);           // CLL
 
 endmodule
-
