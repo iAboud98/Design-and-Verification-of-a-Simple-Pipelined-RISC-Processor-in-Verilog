@@ -2,3 +2,4 @@
 *.vcd
 logisim.jar
 cosim/build/
+Verilog Code/build/

@@ -1,56 +1,31 @@
-`include "../src/ALU_Comparator.v"
-
-`timescale 1ns / 1ps
+// tb_ALU_Comparator: self-checking test of the signed decode-stage comparator.
+`timescale 1ns/1ps
+`include "src/ALU_Comparator.v"
 
 module tb_ALU_Comparator;
-
-    reg [31:0] ALU_A, ALU_B;
+    reg  [31:0] A, B;
     wire eq, gt, lt;
+    integer errors = 0;
 
-    ALU_Comparator uut (
-        .ALU_A(ALU_A),
-        .ALU_B(ALU_B),
-        .eq(eq),
-        .gt(gt),
-        .lt(lt)
-    );
+    ALU_Comparator uut (.ALU_A(A), .ALU_B(B), .eq(eq), .gt(gt), .lt(lt));
+
+    task check(input [31:0] a, input [31:0] b, input e, input g, input l);
+        begin
+            A = a; B = b; #1;
+            if ({eq, gt, lt} !== {e, g, l}) begin
+                errors = errors + 1;
+                $display("FAIL: A=%h B=%h -> eq=%b gt=%b lt=%b", a, b, eq, gt, lt);
+            end
+        end
+    endtask
 
     initial begin
-        $display("Time | ALU_A       ALU_B       | eq gt lt");
-        $monitor("%4t | %10d %10d |  %b  %b  %b", 
-                 $time, ALU_A, ALU_B, eq, gt, lt);
-
-        // Equal test
-        ALU_A = 32'd100;
-        ALU_B = 32'd100;
-        #10;
-
-        // Greater than test
-        ALU_A = 32'd200;
-        ALU_B = 32'd100;
-        #10;
-
-        // Less than test
-        ALU_A = 32'd50;
-        ALU_B = 32'd150;
-        #10;
-
-        // Another equal test with zero
-        ALU_A = 32'd0;
-        ALU_B = 32'd0;
-        #10;
-
-        // Negative vs positive
-        ALU_A = -32'd1;
-        ALU_B = 32'd1;
-        #10;
-
-        // Positive vs negative
-        ALU_A = 32'd1;
-        ALU_B = -32'd1;
-        #10;
-
+        check(32'd0,        32'd0, 1, 0, 0);
+        check(32'd5,        32'd0, 0, 1, 0);
+        check(32'hFFFFFFFB, 32'd0, 0, 0, 1);   // -5 < 0
+        check(32'h80000000, 32'd1, 0, 0, 1);   // most negative
+        if (errors == 0) $display("tb_ALU_Comparator: PASS");
+        else             $display("tb_ALU_Comparator: FAIL (%0d errors)", errors);
         $finish;
     end
-
 endmodule

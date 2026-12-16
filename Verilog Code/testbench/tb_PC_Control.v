@@ -1,84 +1,56 @@
-`include "../src/PC_Control.v"
-`timescale 1ns / 1ps
+// tb_PC_Control: self-checking test of next-PC selection.
+`timescale 1ns/1ps
+`include "src/PC_Control.v"
 
 module tb_PC_Control;
+    reg  [31:0] PC, BusA, Ext_Imm;
+    reg  [5:0]  OP;
+    reg  Zero, Less, Greater, Delay, LDWSDW;
+    wire [31:0] NextPC, ReturnAddress;
+    integer errors = 0, i;
 
-    reg  [15:0] PC, Rs, Ext_Imm;
-    reg  [5:0] OP;
-    reg        Zero, Less, Greater, Delay, LDWSDW;
-    wire [15:0] NextPC;
-    wire [15:0] ReturnAddress;
+    PC_Control uut (.PC(PC), .BusA(BusA), .Ext_Imm(Ext_Imm), .OP(OP),
+                    .Zero(Zero), .Less(Less), .Greater(Greater),
+                    .Delay(Delay), .LDWSDW(LDWSDW),
+                    .NextPC(NextPC), .ReturnAddress(ReturnAddress));
 
-    PC_Control uut(
-        .PC(PC),
-        .Rs(Rs),
-        .Ext_Imm(Ext_Imm),
-        .OP(OP),
-        .Zero(Zero),
-        .Less(Less),
-        .Greater(Greater),
-        .Delay(Delay),
-        .LDWSDW(LDWSDW),
-        .NextPC(NextPC),
-        .ReturnAddress(ReturnAddress)
-    );
-
-    integer i;
+    task check(input [8*24-1:0] name, input [31:0] exp);
+        begin
+            #1;
+            if (NextPC !== exp) begin
+                errors = errors + 1;
+                $display("FAIL: %0s -> NextPC=%0d (expected %0d)", name, NextPC, exp);
+            end
+        end
+    endtask
 
     initial begin
+        PC = 100; BusA = 250; Ext_Imm = 5;
+        Zero = 0; Less = 0; Greater = 0; Delay = 0; LDWSDW = 0;
 
-        $display("Testing PC_Control Module");
-        PC = 16'd100;
-        Rs = 16'd250;
-        Ext_Imm = 16'd5;
+        for (i = 0; i <= 7; i = i + 1) begin OP = i; check("ALU / LW / SW", 101); end
 
-        for (i = 0; i <= 7; i++) begin
-            OP = i;
-            #10;
-            $display("OP=%0d -> NextPC = %0d (Expected: 101)", OP, NextPC);
+        OP = 8;  Delay = 1; LDWSDW = 1; check("LDW first cycle", 100);
+        Delay = 0;                      check("LDW second cycle", 101);
+        OP = 9;  Delay = 1;             check("SDW first cycle", 100);
+        Delay = 0; LDWSDW = 0;          check("SDW odd reg (NOP)", 101);
+
+        OP = 10; Zero = 1; Ext_Imm = 4; check("BZ taken", 103);
+        Zero = 0;                       check("BZ not taken", 101);
+        OP = 11; Greater = 1; Ext_Imm = 6; check("BGZ taken", 105);
+        Greater = 0;                    check("BGZ not taken", 101);
+        OP = 12; Less = 1; Ext_Imm = 32'hFFFFFFFD; check("BLZ taken (back)", 96);
+        Less = 0;                       check("BLZ not taken", 101);
+        OP = 13; BusA = 77;             check("JR", 77);
+        OP = 14; Ext_Imm = 7;           check("J", 106);
+        OP = 15;                        check("CLL", 106);
+        OP = 63;                        check("NOP (kill bubble)", 101);
+
+        if (ReturnAddress !== PC) begin
+            errors = errors + 1; $display("FAIL: ReturnAddress=%0d", ReturnAddress);
         end
-
-        OP = 8; Delay = 1; LDWSDW = 1; #10;
-        $display("LDW stall -> NextPC = %0d (Expected: 100)", NextPC);
-        Delay = 0; #10;
-        $display("LDW continue -> NextPC = %0d (Expected: 101)", NextPC);
-
-        OP = 9; Delay = 1; LDWSDW = 1; #10;
-        $display("SDW stall -> NextPC = %0d (Expected: 100)", NextPC);
-        Delay = 0; #10;
-        $display("SDW continue -> NextPC = %0d (Expected: 101)", NextPC);
-
-        // BZ
-        OP = 10; Zero = 1; Ext_Imm = 4; #10;
-        $display("BZ taken -> NextPC = %0d (Expected: 100+4-1=103)", NextPC);
-        Zero = 0; #10;
-        $display("BZ not taken -> NextPC = %0d (Expected: 101)", NextPC);
-
-        // BGZ
-        OP = 11; Greater = 1; Ext_Imm = 6; #10;
-        $display("BGZ taken -> NextPC = %0d (Expected: 105)", NextPC);
-        Greater = 0; #10;
-        $display("BGZ not taken -> NextPC = %0d (Expected: 101)", NextPC);
-
-        // BLZ
-        OP = 12; Less = 1; Ext_Imm = 3; #10;
-        $display("BLZ taken -> NextPC = %0d (Expected: 102)", NextPC);
-        Less = 0; #10;
-        $display("BLZ not taken -> NextPC = %0d (Expected: 101)", NextPC);
-
-        // JR
-        OP = 13; Rs = 16'd77; #10;
-        $display("JR -> NextPC = %0d (Expected: 77)", NextPC);
-
-        // J
-        OP = 14; Ext_Imm = 7; #10;
-        $display("J -> NextPC = %0d (Expected: 100+7-1=106)", NextPC);
-
-        // CALL
-        OP = 15; Ext_Imm = 7; #10;
-        $display("CALL -> NextPC = %0d (Expected: 100+7-1=106)", NextPC);
-
+        if (errors == 0) $display("tb_PC_Control: PASS");
+        else             $display("tb_PC_Control: FAIL (%0d errors)", errors);
         $finish;
     end
-
 endmodule

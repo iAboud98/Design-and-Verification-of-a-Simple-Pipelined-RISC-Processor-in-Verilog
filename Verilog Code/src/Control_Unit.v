@@ -35,28 +35,30 @@ module Control_Unit (
 );
 
     // ---------------- main decoder (ROM) ----------------
-    reg [10:0] rom_word;
-    always @(*) begin
-        case (OP)
-            6'd0:  rom_word = 11'h041;  // OR
-            6'd1:  rom_word = 11'h141;  // ADD
-            6'd2:  rom_word = 11'h241;  // SUB
-            6'd3:  rom_word = 11'h341;  // CMP
-            6'd4:  rom_word = 11'h049;  // ORI
-            6'd5:  rom_word = 11'h549;  // ADDI
-            6'd6:  rom_word = 11'h50b;  // LW
-            6'd7:  rom_word = 11'h52c;  // SW
-            6'd8:  rom_word = 11'h50b;  // LDW
-            6'd9:  rom_word = 11'h52c;  // SDW
-            6'd10: rom_word = 11'h710;  // BZ
-            6'd11: rom_word = 11'h710;  // BGZ
-            6'd12: rom_word = 11'h710;  // BLZ
-            6'd13: rom_word = 11'h490;  // JR
-            6'd14: rom_word = 11'h490;  // J
-            6'd15: rom_word = 11'h491;  // CLL
-            default: rom_word = 11'h000;
+    function [10:0] rom;
+        input [5:0] op;
+        case (op)
+            6'd0:  rom = 11'h041;  // OR
+            6'd1:  rom = 11'h141;  // ADD
+            6'd2:  rom = 11'h241;  // SUB
+            6'd3:  rom = 11'h341;  // CMP
+            6'd4:  rom = 11'h049;  // ORI
+            6'd5:  rom = 11'h549;  // ADDI
+            6'd6:  rom = 11'h50b;  // LW
+            6'd7:  rom = 11'h52c;  // SW
+            6'd8:  rom = 11'h50b;  // LDW
+            6'd9:  rom = 11'h52c;  // SDW
+            6'd10: rom = 11'h710;  // BZ
+            6'd11: rom = 11'h710;  // BGZ
+            6'd12: rom = 11'h710;  // BLZ
+            6'd13: rom = 11'h490;  // JR
+            6'd14: rom = 11'h490;  // J
+            6'd15: rom = 11'h491;  // CLL
+            default: rom = 11'h000;
         endcase
-    end
+    endfunction
+
+    wire [10:0] rom_word = rom(OP);
 
     wire isLDWSDW   = (OP == 6'd8) | (OP == 6'd9);
     wire error_nop  = Error & isLDWSDW;           // odd Rd on LDW/SDW

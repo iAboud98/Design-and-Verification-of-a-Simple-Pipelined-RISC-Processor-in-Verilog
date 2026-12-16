@@ -1,61 +1,37 @@
-`include "../src/IF_ID.v"
-
-`timescale 1ns / 1ps
+// tb_IF_ID: self-checking test of the IF/ID register (holds on Delay, async reset).
+`timescale 1ns/1ps
+`include "src/IF_ID.v"
 
 module tb_IF_ID;
+    reg  clk = 0, reset = 1, Delay = 0;
+    reg  [31:0] inst_in = 0, npc_in = 0;
+    wire [31:0] inst_out, npc_out;
+    integer errors = 0;
 
-    reg clk;
-    reg Delay;
-    reg [31:0] instruction_in;
-    reg [31:0] NextPC_in;
-    wire [31:0] instruction_out;
-    wire [31:0] NextPC_out;
+    IF_ID uut (.clk(clk), .reset(reset), .Delay(Delay),
+               .instruction_in(inst_in), .NextPC_in(npc_in),
+               .instruction_out(inst_out), .NextPC_out(npc_out));
 
-    // Instantiate the Unit Under Test (UUT)
-    IF_ID uut (
-        .clk(clk),
-        .Delay(Delay),
-        .instruction_in(instruction_in),
-        .NextPC_in(NextPC_in),
-        .instruction_out(instruction_out),
-        .NextPC_out(NextPC_out)
-    );
-
-    // Clock generation
     always #5 clk = ~clk;
 
+    task check(input [31:0] ei, input [31:0] ep);
+        begin
+            if (inst_out !== ei || npc_out !== ep) begin
+                errors = errors + 1;
+                $display("FAIL at %0t: inst=%h npc=%h (expected %h %h)", $time, inst_out, npc_out, ei, ep);
+            end
+        end
+    endtask
+
     initial begin
-        $display("Time\tDelay\tInstr_in\tNextPC_in\tInstr_out\tNextPC_out");
-
-        clk = 0;
-        Delay = 0;
-        instruction_in = 32'h00000000;
-        NextPC_in = 32'h00000000;
-
-        #10;
-        instruction_in = 32'h11111111;
-        NextPC_in = 32'h00000004;
-
-        #10;
-        Delay = 1;  // stall the pipeline
-        instruction_in = 32'h22222222;
-        NextPC_in = 32'h00000008;
-
-        #10;
-        Delay = 0;  // resume pipeline
-        instruction_in = 32'h33333333;
-        NextPC_in = 32'h0000000C;
-
-        #10;
-        instruction_in = 32'h44444444;
-        NextPC_in = 32'h00000010;
-
-        #10;
+        #7 check(0, 0);                               // reset
+        #5 reset = 0;
+        inst_in = 32'h11111111; npc_in = 1; @(posedge clk); #1 check(32'h11111111, 1);
+        Delay = 1; inst_in = 32'h22222222; npc_in = 2; @(posedge clk); #1 check(32'h11111111, 1);
+        Delay = 0; @(posedge clk); #1 check(32'h22222222, 2);
+        reset = 1; #1 check(0, 0);
+        if (errors == 0) $display("tb_IF_ID: PASS");
+        else             $display("tb_IF_ID: FAIL (%0d errors)", errors);
         $finish;
     end
-
-    always @(posedge clk) begin
-        $display("%0t\t%b\t%h\t%h\t%h\t%h", $time, Delay, instruction_in, NextPC_in, instruction_out, NextPC_out);
-    end
-
 endmodule

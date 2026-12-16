@@ -1,109 +1,54 @@
-`include "../src/ID_EX.v"
+// tb_ID_EX: self-checking test of the ID/EX register (always loads; Stall clears
+// RegWrite/MemWrite/MemRead to insert a bubble).
 `timescale 1ns/1ps
+`include "src/ID_EX.v"
 
 module tb_ID_EX;
+    reg  clk = 0, reset = 1, Stall = 0;
+    reg  [31:0] RA_in = 0, BusB_in = 0, A_in = 0, B_in = 0;
+    reg  [3:0]  Rd_in = 0;
+    reg  [1:0]  WB_in = 0, ALUop_in = 0;
+    reg  RegW_in = 0, MemW_in = 0, MemR_in = 0;
+    wire [31:0] A_out, B_out, BusB_out, RA_out;
+    wire [1:0]  ALUop_out, WB_out;
+    wire [3:0]  Rd_out;
+    wire MemR_out, MemW_out, RegW_out, Stall_out;
+    integer errors = 0;
 
-    reg clk = 0;
-    always #5 clk = ~clk; 
+    ID_EX uut (.clk(clk), .reset(reset), .Stall(Stall),
+               .ReturnAddress_in(RA_in), .Rd_in(Rd_in), .WB_data_in(WB_in),
+               .RegWrite_in(RegW_in), .MemWrite_in(MemW_in), .MemRead_in(MemR_in),
+               .BusB_in(BusB_in), .ALUop_in(ALUop_in), .ALU_A_in(A_in), .ALU_B_in(B_in),
+               .ALU_B_out(B_out), .ALU_A_out(A_out), .ALUop_out(ALUop_out),
+               .BusB_out(BusB_out), .MemRead_out(MemR_out), .MemWrite_out(MemW_out),
+               .RegWrite_out(RegW_out), .WB_data_out(WB_out), .Rd_out(Rd_out),
+               .ReturnAddress_out(RA_out), .Stall_out(Stall_out));
 
-    reg Stall;
-    reg [31:0] ReturnAddress_in;
-    reg [3:0] Rd_in;
-    reg [1:0] WB_data_in;
-    reg RegWrite_in;
-    reg MemWrite_in;
-    reg MemRead_in;
-    reg [31:0] BusB_in;
-    reg [1:0] ALUop_in;
-    reg [31:0] ALU_A_in;
-    reg [31:0] ALU_B_in;
+    always #5 clk = ~clk;
 
-    wire [31:0] ALU_B_out;
-    wire [31:0] ALU_A_out;
-    wire [1:0] ALUop_out;
-    wire [31:0] BusB_out;
-    wire MemRead_out;
-    wire MemWrite_out;
-    wire RegWrite_out;
-    wire [1:0] WB_data_out;
-    wire [3:0] Rd_out;
-    wire [31:0] ReturnAddress_out;
-    wire Stall_out;
-
-    ID_EX uut (
-        .clk(clk),
-        .Stall(Stall),
-        .ReturnAddress_in(ReturnAddress_in),
-        .Rd_in(Rd_in),
-        .WB_data_in(WB_data_in),
-        .RegWrite_in(RegWrite_in),
-        .MemWrite_in(MemWrite_in),
-        .MemRead_in(MemRead_in),
-        .BusB_in(BusB_in),
-        .ALUop_in(ALUop_in),
-        .ALU_A_in(ALU_A_in),
-        .ALU_B_in(ALU_B_in),
-        .ALU_B_out(ALU_B_out),
-        .ALU_A_out(ALU_A_out),
-        .ALUop_out(ALUop_out),
-        .BusB_out(BusB_out),
-        .MemRead_out(MemRead_out),
-        .MemWrite_out(MemWrite_out),
-        .RegWrite_out(RegWrite_out),
-        .WB_data_out(WB_data_out),
-        .Rd_out(Rd_out),
-        .ReturnAddress_out(ReturnAddress_out),
-        .Stall_out(Stall_out)
-    );
+    task check(input [31:0] a, input [3:0] rd, input rw, input mw, input mr, input st);
+        begin
+            if (A_out !== a || Rd_out !== rd || {RegW_out, MemW_out, MemR_out, Stall_out} !== {rw, mw, mr, st}) begin
+                errors = errors + 1;
+                $display("FAIL at %0t: A=%h Rd=%0d RW=%b MW=%b MR=%b Stall=%b", $time,
+                         A_out, Rd_out, RegW_out, MemW_out, MemR_out, Stall_out);
+            end
+        end
+    endtask
 
     initial begin
-        $display("Starting testbench...");
-        $monitor("Time=%0t | Stall=%b | RegWrite_out=%b | ALU_A_out=%h | Rd_out=%0d",
-                  $time, Stall, RegWrite_out, ALU_A_out, Rd_out);
+        #12 reset = 0;
+        A_in = 32'hDEADBEEF; Rd_in = 3; RegW_in = 1; MemW_in = 1; MemR_in = 1;
+        @(posedge clk); #1 check(32'hDEADBEEF, 3, 1, 1, 1, 0);
 
-        Stall = 0;
-        ReturnAddress_in = 32'h00400020;
-        Rd_in = 4'd3;
-        WB_data_in = 2'b10;
-        RegWrite_in = 1;
-        MemWrite_in = 0;
-        MemRead_in = 1;
-        BusB_in = 32'hCAFEBABE;
-        ALUop_in = 2'b01;
-        ALU_A_in = 32'hDEADBEEF;
-        ALU_B_in = 32'hFACEFEED;
+        Stall = 1; A_in = 32'hAAAAAAAA; Rd_in = 4;         // bubble: data loads, controls cleared
+        @(posedge clk); #1 check(32'hAAAAAAAA, 4, 0, 0, 0, 1);
 
-        #20;
+        Stall = 0; A_in = 32'h12345678; Rd_in = 5;
+        @(posedge clk); #1 check(32'h12345678, 5, 1, 1, 1, 0);
 
-        Stall = 1;
-        ReturnAddress_in = 32'h00400024;
-        Rd_in = 4'd4;
-        WB_data_in = 2'b01;
-        RegWrite_in = 0;
-        MemWrite_in = 1;
-        MemRead_in = 0;
-        BusB_in = 32'h12345678;
-        ALUop_in = 2'b10;
-        ALU_A_in = 32'hAAAAAAAA;
-        ALU_B_in = 32'hBBBBBBBB;
-
-        #20;
-
-        Stall = 0;
-        ReturnAddress_in = 32'h00400028;
-        Rd_in = 4'd5;
-        WB_data_in = 2'b00;
-        RegWrite_in = 1;
-        MemWrite_in = 1;
-        MemRead_in = 1;
-        BusB_in = 32'hABCD1234;
-        ALUop_in = 2'b11;
-        ALU_A_in = 32'h12344321;
-        ALU_B_in = 32'h56789ABC;
-
-        #20;
-
+        if (errors == 0) $display("tb_ID_EX: PASS");
+        else             $display("tb_ID_EX: FAIL (%0d errors)", errors);
         $finish;
     end
-
 endmodule

@@ -1,45 +1,32 @@
-`include "../src/ImmExtender.v"
-
-`timescale 1ns / 1ps
+// tb_ImmExtender: self-checking test of zero / sign extension.
+`timescale 1ns/1ps
+`include "src/ImmExtender.v"
 
 module tb_ImmExtender;
-
     reg  [13:0] Imm;
-    reg         extension_op;
+    reg         op;
     wire [31:0] ImmExt;
-    wire signed [31:0] ImmExt_signed;
+    integer errors = 0;
 
-    assign ImmExt_signed = ImmExt;
+    ImmExtender uut (.Imm(Imm), .extension_op(op), .ImmExt(ImmExt));
 
-    ImmExtender uut (
-        .Imm(Imm),
-        .extension_op(extension_op),
-        .ImmExt(ImmExt)
-    );
+    task check(input [13:0] i, input o, input [31:0] exp);
+        begin
+            Imm = i; op = o; #1;
+            if (ImmExt !== exp) begin
+                errors = errors + 1;
+                $display("FAIL: Imm=%h op=%b -> %h (expected %h)", i, o, ImmExt, exp);
+            end
+        end
+    endtask
 
     initial begin
-        $display("Time | op | Imm (bin)       | ImmExt (hex)      | ImmExt (signed)");
-        $monitor("%4t | %b  | %014b | 0x%08h     | %0d", 
-                 $time, extension_op, Imm, ImmExt, ImmExt_signed);
-
-        // Unsigned test cases (extension_op = 0)
-        extension_op = 0;
-
-        Imm = 14'b00000000000000; #10; // 0
-        Imm = 14'b00000000000001; #10; // 1
-        Imm = 14'b00111111111111; #10; // 4095
-        Imm = 14'b11111111111111; #10; // 16383
-
-        // Signed test cases (extension_op = 1)
-        extension_op = 1;
-
-        Imm = 14'b00000000000000; #10; // 0
-        Imm = 14'b00000000000001; #10; // +1
-        Imm = 14'b01111111111111; #10; // +8191
-        Imm = 14'b10000000000000; #10; // -8192
-        Imm = 14'b11111111111111; #10; // -1
-
+        check(14'h0005, 1'b1, 32'h00000005);
+        check(14'h3FFD, 1'b1, 32'hFFFFFFFD);   // -3 sign extended
+        check(14'h3FFD, 1'b0, 32'h00003FFD);   // zero extended
+        check(14'h2000, 1'b0, 32'h00002000);
+        if (errors == 0) $display("tb_ImmExtender: PASS");
+        else             $display("tb_ImmExtender: FAIL (%0d errors)", errors);
         $finish;
     end
-
 endmodule

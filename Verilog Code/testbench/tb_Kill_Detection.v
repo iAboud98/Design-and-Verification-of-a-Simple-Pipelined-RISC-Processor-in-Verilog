@@ -1,65 +1,36 @@
+// tb_Kill_Detection: self-checking test of taken-branch / jump detection.
 `timescale 1ns/1ps
-`include "../src/Kill_Detection.v" 
+`include "src/Kill_Detection.v"
 
 module tb_Kill_Detection;
-
-    reg [5:0] OPCode;
-    reg Zero, GT, LT;
+    reg  [5:0] OP;
+    reg  Zero, GT, LT;
     wire kill;
+    integer errors = 0;
 
-    Kill_Detection uut (
-        .OPCode(OPCode),
-        .Zero(Zero),
-        .GT(GT),
-        .LT(LT),
-        .kill(kill)
-    );
+    Kill_Detection uut (.OPCode(OP), .Zero(Zero), .GT(GT), .LT(LT), .kill(kill));
+
+    task check(input [5:0] op, input z, input g, input l, input exp);
+        begin
+            OP = op; Zero = z; GT = g; LT = l; #1;
+            if (kill !== exp) begin
+                errors = errors + 1;
+                $display("FAIL: OP=%0d Z=%b GT=%b LT=%b -> kill=%b", op, z, g, l, kill);
+            end
+        end
+    endtask
 
     initial begin
-        $display("Time\tOPCode\tZero\tGT\tLT\tKill");
-        $display("------------------------------------------------------");
-
-        // Test 1: OPCode 001111 (unconditional kill)
-        OPCode = 6'b001111; Zero = 0; GT = 0; LT = 0;
-        #5 $display("%0dns\t%06b\t%b\t%b\t%b\t%b", $time, OPCode, Zero, GT, LT, kill);
-
-        // Test 2: OPCode 001110 (unconditional kill)
-        OPCode = 6'b001110; Zero = 1; GT = 1; LT = 1;
-        #5 $display("%0dns\t%06b\t%b\t%b\t%b\t%b", $time, OPCode, Zero, GT, LT, kill);
-
-        // Test 3: OPCode 001101 (unconditional kill)
-        OPCode = 6'b001101; Zero = 1; GT = 0; LT = 0;
-        #5 $display("%0dns\t%06b\t%b\t%b\t%b\t%b", $time, OPCode, Zero, GT, LT, kill);
-
-        // Test 4: OPCode 001100, LT = 1 (kill)
-        OPCode = 6'b001100; Zero = 0; GT = 0; LT = 1;
-        #5 $display("%0dns\t%06b\t%b\t%b\t%b\t%b", $time, OPCode, Zero, GT, LT, kill);
-
-        // Test 5: OPCode 001100, LT = 0 (no kill)
-        OPCode = 6'b001100; Zero = 0; GT = 1; LT = 0;
-        #5 $display("%0dns\t%06b\t%b\t%b\t%b\t%b", $time, OPCode, Zero, GT, LT, kill);
-
-        // Test 6: OPCode 001011, GT = 1 (kill)
-        OPCode = 6'b001011; Zero = 0; GT = 1; LT = 0;
-        #5 $display("%0dns\t%06b\t%b\t%b\t%b\t%b", $time, OPCode, Zero, GT, LT, kill);
-
-        // Test 7: OPCode 001011, GT = 0 (no kill)
-        OPCode = 6'b001011; Zero = 0; GT = 0; LT = 1;
-        #5 $display("%0dns\t%06b\t%b\t%b\t%b\t%b", $time, OPCode, Zero, GT, LT, kill);
-
-        // Test 8: OPCode 001010, Zero = 1 (kill)
-        OPCode = 6'b001010; Zero = 1; GT = 0; LT = 0;
-        #5 $display("%0dns\t%06b\t%b\t%b\t%b\t%b", $time, OPCode, Zero, GT, LT, kill);
-
-        // Test 9: OPCode 001010, Zero = 0 (no kill)
-        OPCode = 6'b001010; Zero = 0; GT = 1; LT = 1;
-        #5 $display("%0dns\t%06b\t%b\t%b\t%b\t%b", $time, OPCode, Zero, GT, LT, kill);
-
-        // Test 10: Default case (e.g., 000000) => no kill
-        OPCode = 6'b000000; Zero = 0; GT = 0; LT = 0;
-        #5 $display("%0dns\t%06b\t%b\t%b\t%b\t%b", $time, OPCode, Zero, GT, LT, kill);
-
+        check(10, 1, 0, 0, 1); check(10, 0, 1, 0, 0);   // BZ
+        check(11, 0, 1, 0, 1); check(11, 0, 0, 1, 0);   // BGZ
+        check(12, 0, 0, 1, 1); check(12, 1, 0, 0, 0);   // BLZ
+        check(13, 0, 0, 0, 1);                          // JR
+        check(14, 0, 0, 0, 1);                          // J
+        check(15, 0, 0, 0, 1);                          // CLL
+        check(1,  1, 1, 1, 0);                          // ADD
+        check(63, 1, 0, 0, 0);                          // NOP
+        if (errors == 0) $display("tb_Kill_Detection: PASS");
+        else             $display("tb_Kill_Detection: FAIL (%0d errors)", errors);
         $finish;
     end
-
 endmodule
