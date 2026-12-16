@@ -8,10 +8,9 @@ Built for **ENCS4370 – Computer Architecture** at Birzeit University (Spring 2
 
 ## Datapath
 
-<!-- Upload the Logisim screenshot as docs/datapath.png (or change the path below). -->
-![Logisim datapath of the pipelined RISC processor](docs/datapath.png)
+[![Logisim datapath of the pipelined RISC processor](docs/datapath.png)](docs/datapath.png)
 
-*Figure 1. The complete datapath and control path, designed in Logisim (`Datapath.circ`).*
+*Figure 1. The complete datapath and control path, designed in Logisim (`Datapath.circ`). Click the image to open it at full resolution.*
 
 ---
 
@@ -89,6 +88,7 @@ The pipeline registers are `IF_ID`, `ID_EX`, `EX_MEM` and `MEM_WB`.
 ```
 .
 ├── Datapath.circ                       # Logisim design (reference)
+├── docs/datapath.png                   # Datapath figure (rendered from Logisim)
 ├── Project-2-Spring-2024-2025.pdf      # Project specification
 └── Verilog Code/
     ├── Pipelined_RISC_Processor.v      # Top-level processor
