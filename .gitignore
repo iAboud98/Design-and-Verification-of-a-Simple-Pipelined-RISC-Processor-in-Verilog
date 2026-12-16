@@ -1,3 +1,4 @@
 *.out
 *.vcd
 logisim.jar
+cosim/build/
