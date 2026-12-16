@@ -66,23 +66,23 @@ module ID_EX(
         end
     end
 
-    initial begin
-        $strobe("\nTime: %4t", $time);
-        $strobe("          | ALU_A_out: %08h | ALU_B_out: %08h", ALU_A_out, ALU_B_out);
-        $strobe("          | ALUop_out: %02b | BusB_out: %08h", ALUop_out, BusB_out);
-        $strobe("          | MemRead: %b | MemWrite: %b | RegWrite: %b", MemRead_out, MemWrite_out, RegWrite_out);
-        $strobe("          | WB_data: %02b | Rd: %01h | ReturnAddr: %08h | Stall_out: %b",
-                WB_data_out, Rd_out, ReturnAddress_out, Stall_out);
-    end
+    // initial begin
+    //     $strobe("\nTime: %4t", $time);
+    //     $strobe("          | ALU_A_out: %08h | ALU_B_out: %08h", ALU_A_out, ALU_B_out);
+    //     $strobe("          | ALUop_out: %02b | BusB_out: %08h", ALUop_out, BusB_out);
+    //     $strobe("          | MemRead: %b | MemWrite: %b | RegWrite: %b", MemRead_out, MemWrite_out, RegWrite_out);
+    //     $strobe("          | WB_data: %02b | Rd: %01h | ReturnAddr: %08h | Stall_out: %b",
+    //             WB_data_out, Rd_out, ReturnAddress_out, Stall_out);
+    // end
 
-    always @(posedge clk) begin
-        $strobe("\nTime: %4t", $time);
-        $strobe("          | ALU_A_out: %08h | ALU_B_out: %08h", ALU_A_out, ALU_B_out);
-        $strobe("          | ALUop_out: %02b | BusB_out: %08h", ALUop_out, BusB_out);
-        $strobe("          | MemRead: %b | MemWrite: %b | RegWrite: %b", MemRead_out, MemWrite_out, RegWrite_out);
-        $strobe("          | WB_data: %02b | Rd: %01h | ReturnAddr: %08h | Stall_out: %b",
-                WB_data_out, Rd_out, ReturnAddress_out, Stall_out);
-    end
+    // always @(posedge clk) begin
+    //     $strobe("\nTime: %4t", $time);
+    //     $strobe("          | ALU_A_out: %08h | ALU_B_out: %08h", ALU_A_out, ALU_B_out);
+    //     $strobe("          | ALUop_out: %02b | BusB_out: %08h", ALUop_out, BusB_out);
+    //     $strobe("          | MemRead: %b | MemWrite: %b | RegWrite: %b", MemRead_out, MemWrite_out, RegWrite_out);
+    //     $strobe("          | WB_data: %02b | Rd: %01h | ReturnAddr: %08h | Stall_out: %b",
+    //             WB_data_out, Rd_out, ReturnAddress_out, Stall_out);
+    // end
 
 
 

@@ -4,6 +4,7 @@ module IF_ID (
     input Delay,
     input [31:0] instruction_in,
     input [31:0] NextPC_in,
+    
     output reg [31:0] instruction_out,
     output reg [31:0] NextPC_out
 );
@@ -20,6 +21,17 @@ always @(posedge clk) begin
         NextPC_out <= NextPC_in;
     end
 end
+
+
+// initial begin
+//     $strobe("\nTime: %4t | Instruction = 0x%08h | Binary = %032b", 
+//              $time, instruction_out, instruction_out);
+// end
+
+// always @(posedge clk) begin
+//      $strobe("\nTime: %4t | Instruction = 0x%08h | Binary = %032b", 
+//              $time, instruction_out, instruction_out);
+// end
 
 endmodule
 

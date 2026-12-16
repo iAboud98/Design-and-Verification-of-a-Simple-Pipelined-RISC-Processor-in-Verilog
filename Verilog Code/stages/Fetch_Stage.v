@@ -79,5 +79,19 @@ module Fetch_Stage(
     //     $strobe("Cycle @ %0t: PC = %h | NPC = %h | Inst = %h", $time, PC_Fetch, NextPC, Instruction);
     // end
 
+    // initial begin
+    //     $strobe("\nTime: %4t | Instruction = 0x%08h | Binary = %032b", 
+    //             $time, Instruction, Instruction);
+    //     $strobe("\n          | Stall = %b | Delay = %b | Kill = %b", 
+    //             Stall, Delay, Kill);
+    //     $strobe("\n          | mux1_out = 0x%08h", 
+    //             mux1_out);
+    // end
+
+    // always @(posedge clk) begin
+    //     $strobe("\nTime: %4t | Instruction = 0x%08h | Binary = %032b", 
+    //             $time, Instruction, Instruction);
+    // end
+
 
 endmodule
