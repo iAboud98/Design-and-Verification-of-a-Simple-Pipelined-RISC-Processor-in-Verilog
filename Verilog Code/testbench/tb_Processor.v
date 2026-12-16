@@ -7,7 +7,7 @@
 //   +prog=<file>    instruction memory image (default data/Instructions.dat)
 //   +data=<file>    data memory image        (default data/DataFile.dat)
 //   +cycles=<n>     clock cycles to run after reset (default 60)
-//   +trace=<file>   machine-readable per-cycle trace (used by cosim/run_cosim.sh)
+//   +trace=<file>   machine-readable per-cycle trace
 //   +quiet          do not print the per-cycle table
 //
 // Outputs: Processor.vcd waveform, a per-cycle table on stdout, and a final
